@@ -1,0 +1,226 @@
+--====================================================
+--// zzzz's lag bomb reborn (UI ONLY - NO FUNCTIONALITY)
+--====================================================
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local guiParent = game:GetService("CoreGui")
+if gethui then pcall(function() guiParent = gethui() end) end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "LagBombReborn_UI"
+gui.ResetOnSpawn = false
+gui.Parent = guiParent
+
+-- Main frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 310, 0, 290)
+frame.Position = UDim2.new(0.3, 0, 0.35, 0)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+frame.Parent = gui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 14)
+
+-- Title bar
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 44)
+titleBar.BackgroundTransparency = 1
+titleBar.Parent = frame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(0.7, 0, 1, 0)
+title.Position = UDim2.new(0, 14, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "zzzz's lag bomb reborn"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 17
+title.TextColor3 = Color3.new(1,1,1)
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = titleBar
+
+-- Minimize button
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 28, 0, 28)
+minBtn.Position = UDim2.new(1, -76, 0.5, -14)
+minBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 52)
+minBtn.Text = "-"
+minBtn.Font = Enum.Font.GothamBold
+minBtn.TextSize = 18
+minBtn.TextColor3 = Color3.new(1,1,1)
+minBtn.AutoButtonColor = false
+minBtn.Parent = titleBar
+Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 8)
+
+-- Close button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 28, 0, 28)
+closeBtn.Position = UDim2.new(1, -40, 0.5, -14)
+closeBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 52)
+closeBtn.Text = "X"
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 16
+closeBtn.TextColor3 = Color3.new(1,1,1)
+closeBtn.AutoButtonColor = false
+closeBtn.Parent = titleBar
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8)
+
+-- Dragging (visual only, no exploit logic)
+local dragging, dragStart, startPos
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+	if dragging then
+		local delta = input.Position - dragStart
+		frame.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+-- Stats panel
+local statsPanel = Instance.new("Frame")
+statsPanel.Size = UDim2.new(1, -28, 0, 60)
+statsPanel.Position = UDim2.new(0, 14, 0, 50)
+statsPanel.BackgroundColor3 = Color3.fromRGB(33, 33, 40)
+statsPanel.Parent = frame
+Instance.new("UICorner", statsPanel).CornerRadius = UDim.new(0, 10)
+
+local pingLabel = Instance.new("TextLabel")
+pingLabel.Size = UDim2.new(1, -20, 0, 22)
+pingLabel.Position = UDim2.new(0, 14, 0, 6)
+pingLabel.BackgroundTransparency = 1
+pingLabel.Text = "Ping: -- ms"
+pingLabel.Font = Enum.Font.Gotham
+pingLabel.TextSize = 14
+pingLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+pingLabel.TextXAlignment = Enum.TextXAlignment.Left
+pingLabel.Parent = statsPanel
+
+local fpsLabel = Instance.new("TextLabel")
+fpsLabel.Size = UDim2.new(1, -20, 0, 22)
+fpsLabel.Position = UDim2.new(0, 14, 0, 30)
+fpsLabel.BackgroundTransparency = 1
+fpsLabel.Text = "FPS: --"
+fpsLabel.Font = Enum.Font.Gotham
+fpsLabel.TextSize = 14
+fpsLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+fpsLabel.TextXAlignment = Enum.TextXAlignment.Left
+fpsLabel.Parent = statsPanel
+
+-- Optional: live ping/fps display (read-only, informational, no gameplay effect)
+game:GetService("RunService").Heartbeat:Connect(function()
+	local fps = math.floor(1 / game:GetService("RunService").Heartbeat:Wait())
+	fpsLabel.Text = "FPS: " .. tostring(fps)
+end)
+
+local stats = game:GetService("Stats")
+task.spawn(function()
+	while gui.Parent do
+		local ok, pingMs = pcall(function()
+			return stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+		end)
+		if ok and pingMs then
+			pingLabel.Text = "Ping: " .. math.floor(pingMs) .. " ms"
+		end
+		task.wait(1)
+	end
+end)
+
+-- Button factory (with press/darken feedback)
+local TweenService = game:GetService("TweenService")
+
+local function darken(color, amount)
+	amount = amount or 0.3
+	return Color3.new(
+		color.R * (1 - amount),
+		color.G * (1 - amount),
+		color.B * (1 - amount)
+	)
+end
+
+local function makeBtn(text, y, color)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -28, 0, 40)
+	b.Position = UDim2.new(0, 14, 0, y)
+	b.Text = text
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 15
+	b.BackgroundColor3 = color
+	b.TextColor3 = Color3.new(1,1,1)
+	b.AutoButtonColor = false
+	b.Parent = frame
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+
+	local original = color
+	local pressed = darken(color)
+
+	b.MouseButton1Down:Connect(function()
+		TweenService:Create(b, TweenInfo.new(0.08), {BackgroundColor3 = pressed}):Play()
+	end)
+	b.MouseButton1Up:Connect(function()
+		TweenService:Create(b, TweenInfo.new(0.12), {BackgroundColor3 = original}):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(b, TweenInfo.new(0.12), {BackgroundColor3 = original}):Play()
+	end)
+
+	return b
+end
+
+local lagBtn = makeBtn("lag em", 122, Color3.fromRGB(60, 140, 230))
+local resetBtn = makeBtn("Reset", 168, Color3.fromRGB(220, 70, 70))
+local speedBtn = makeBtn("Speed [E]", 214, Color3.fromRGB(150, 60, 60))
+
+-- Buttons are visual placeholders only — no functionality wired up
+lagBtn.MouseButton1Click:Connect(function()
+	-- intentionally empty
+end)
+resetBtn.MouseButton1Click:Connect(function()
+	-- intentionally empty
+end)
+speedBtn.MouseButton1Click:Connect(function()
+	-- intentionally empty
+end)
+
+-- Footer
+local footer = Instance.new("TextLabel")
+footer.Size = UDim2.new(1, -28, 0, 18)
+footer.Position = UDim2.new(0, 14, 1, -26)
+footer.BackgroundTransparency = 1
+footer.Text = "Youtube: BulletScripts"
+footer.Font = Enum.Font.Gotham
+footer.TextSize = 11
+footer.TextColor3 = Color3.fromRGB(140, 140, 150)
+footer.TextXAlignment = Enum.TextXAlignment.Left
+footer.Parent = frame
+
+-- Minimize / close behavior (visual only)
+local minimized = false
+minBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	statsPanel.Visible = not minimized
+	lagBtn.Visible = not minimized
+	resetBtn.Visible = not minimized
+	speedBtn.Visible = not minimized
+	footer.Visible = not minimized
+	frame.Size = minimized and UDim2.new(0, 310, 0, 44) or UDim2.new(0, 310, 0, 290)
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	gui:Destroy()
+end)
